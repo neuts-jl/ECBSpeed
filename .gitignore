@@ -8,3 +8,6 @@ Thumbs.db
 
 # Fichiers personnels
 myfiles/
+
+# Binaires : distribues sur SourceForge
+binary/
