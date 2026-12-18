@@ -1,0 +1,379 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ecbspeed httpd :: console de test</title>
+<style>
+  :root{
+    --bg:#0c1210;
+    --panel:#121a17;
+    --line:#233a32;
+    --text:#c9e6d9;
+    --dim:#5f8a7a;
+    --amber:#e8a33d;
+    --green:#4fd68c;
+    --red:#e8593d;
+    --mono: "IBM Plex Mono","SF Mono",Menlo,Consolas,monospace;
+  }
+  *{box-sizing:border-box;}
+  body{
+    margin:0;
+    background:
+      radial-gradient(1200px 600px at 15% -10%, #16241f 0%, transparent 60%),
+      var(--bg);
+    color:var(--text);
+    font-family:var(--mono);
+    min-height:100vh;
+    padding:32px 18px 60px;
+  }
+  .wrap{max-width:760px;margin:0 auto;}
+
+  header{margin-bottom:28px;}
+  .tag{
+    color:var(--dim);
+    font-size:11px;
+    letter-spacing:.18em;
+    text-transform:uppercase;
+    margin-bottom:8px;
+  }
+  h1{
+    margin:0;
+    font-size:22px;
+    font-weight:600;
+    color:#eef7f2;
+    letter-spacing:-0.01em;
+  }
+  h1 span{color:var(--green);}
+  .sub{color:var(--dim);font-size:12.5px;margin-top:8px;line-height:1.6;}
+
+  .panel{
+    background:var(--panel);
+    border:1px solid var(--line);
+    border-radius:3px;
+    padding:20px;
+    margin-bottom:18px;
+    position:relative;
+  }
+  .panel::before{
+    content:attr(data-label);
+    position:absolute;
+    top:-9px;
+    left:14px;
+    background:var(--panel);
+    padding:0 8px;
+    font-size:10px;
+    letter-spacing:.14em;
+    text-transform:uppercase;
+    color:var(--dim);
+  }
+
+  .row{display:flex;gap:10px;align-items:center;}
+  input[type=text]{
+    flex:1;
+    background:#0a100e;
+    border:1px solid var(--line);
+    color:var(--text);
+    font-family:var(--mono);
+    font-size:13px;
+    padding:10px 12px;
+    border-radius:2px;
+    outline:none;
+  }
+  input[type=text]:focus{border-color:var(--green);}
+  input[type=text]::placeholder{color:#3d5a4f;}
+
+  .led-stage{
+    display:flex;
+    align-items:center;
+    gap:22px;
+    padding:6px 4px 18px;
+  }
+  .bulb{
+    width:54px;height:54px;border-radius:50%;
+    background:#1a2622;
+    border:2px solid var(--line);
+    position:relative;
+    transition:all .25s ease;
+    flex-shrink:0;
+  }
+  .bulb::after{
+    content:"";
+    position:absolute;inset:9px;
+    border-radius:50%;
+    background:#233830;
+    transition:all .25s ease;
+  }
+  .bulb.on{
+    border-color:var(--amber);
+    box-shadow:0 0 22px 4px rgba(232,163,61,.45), inset 0 0 12px rgba(232,163,61,.3);
+  }
+  .bulb.on::after{background:var(--amber);box-shadow:0 0 16px 4px rgba(232,163,61,.6);}
+  .bulb.fail{border-color:var(--red);}
+  .bulb.fail::after{background:var(--red);}
+
+  .led-status{font-size:12px;color:var(--dim);}
+  .led-status b{color:var(--text);font-size:14px;display:block;margin-bottom:2px;letter-spacing:.02em;}
+
+  .btns{display:flex;gap:10px;flex-wrap:wrap;}
+  button{
+    font-family:var(--mono);
+    font-size:12.5px;
+    letter-spacing:.03em;
+    padding:10px 16px;
+    border-radius:2px;
+    border:1px solid var(--line);
+    background:#16211d;
+    color:var(--text);
+    cursor:pointer;
+    transition:border-color .15s, background .15s;
+  }
+  button:hover{border-color:var(--green);}
+  button:active{transform:translateY(1px);}
+  button.primary{background:var(--green);color:#0c1210;border-color:var(--green);font-weight:600;}
+  button.primary:hover{background:#63e0a1;}
+  button.warn{border-color:var(--amber);color:var(--amber);}
+  button.warn:hover{background:rgba(232,163,61,.1);}
+  button:disabled{opacity:.4;cursor:not-allowed;}
+
+  .stress-config{
+    display:flex;gap:18px;flex-wrap:wrap;
+    font-size:11.5px;color:var(--dim);
+    margin:14px 0 4px;
+  }
+  .stress-config label{display:flex;flex-direction:column;gap:5px;}
+  .stress-config input[type=number]{
+    width:70px;background:#0a100e;border:1px solid var(--line);
+    color:var(--text);font-family:var(--mono);padding:6px 8px;border-radius:2px;
+  }
+
+  .stats{
+    display:grid;
+    grid-template-columns:repeat(4,1fr);
+    gap:10px;
+    margin-top:16px;
+  }
+  .stat{
+    border:1px solid var(--line);
+    border-radius:2px;
+    padding:10px 12px;
+    background:#0e1613;
+  }
+  .stat .n{font-size:20px;font-weight:600;color:#eef7f2;}
+  .stat .l{font-size:10px;color:var(--dim);text-transform:uppercase;letter-spacing:.1em;margin-top:2px;}
+  .stat.ok .n{color:var(--green);}
+  .stat.bad .n{color:var(--red);}
+
+  #log{
+    background:#080d0b;
+    border:1px solid var(--line);
+    border-radius:2px;
+    padding:12px 14px;
+    height:240px;
+    overflow-y:auto;
+    font-size:11.5px;
+    line-height:1.7;
+  }
+  #log .entry{white-space:pre-wrap;word-break:break-all;}
+  .t-ok{color:var(--green);}
+  .t-bad{color:var(--red);}
+  .t-info{color:var(--dim);}
+  .t-time{color:#3d5a4f;}
+
+  ::-webkit-scrollbar{width:8px;}
+  ::-webkit-scrollbar-thumb{background:var(--line);border-radius:4px;}
+
+  footer{color:var(--dim);font-size:11px;text-align:center;margin-top:30px;line-height:1.7;}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <header>
+    <div class="tag">esp32 &middot; ecbspeed_httpd</div>
+    <h1>console de <span>test</span></h1>
+    <p class="sub">
+      Pilote les routes /led/on et /led/off de ton ESP32, et propose un test en
+      rafale qui reproduit le scenario qui causait le souci d'origine :
+      plusieurs connexions envoyees en parallele, comme le fait un vrai navigateur.
+    </p>
+  </header>
+
+  <div class="panel" data-label="cible">
+    <div class="row">
+      <input type="text" id="baseUrl" placeholder="http://192.168.1.42" value="">
+      <button id="pingBtn">ping</button>
+    </div>
+  </div>
+
+  <div class="panel" data-label="commande manuelle">
+    <div class="led-stage">
+      <div class="bulb" id="bulb"></div>
+      <div class="led-status">
+        <b id="ledLabel">Etat inconnu</b>
+        <span id="ledMeta">aucune requete envoyee</span>
+      </div>
+    </div>
+    <div class="btns">
+      <button class="primary" id="onBtn">LED ON</button>
+      <button id="offBtn">LED OFF</button>
+      <button id="clearBtn">vider le journal</button>
+    </div>
+  </div>
+
+  <div class="panel" data-label="test en rafale">
+    <p class="sub" style="margin-top:0">
+      Envoie N requetes led/on et led/off entrelacees, en parallele, pour
+      simuler plusieurs connexions navigateur simultanees. Verifie ensuite que
+      chaque reponse correspond bien a la requete envoyee.
+    </p>
+    <div class="stress-config">
+      <label>requetes<input type="number" id="burstCount" value="20" min="2" max="200"></label>
+      <label>parallelisme<input type="number" id="burstConcurrency" value="6" min="1" max="20"></label>
+    </div>
+    <div class="btns" style="margin-top:14px;">
+      <button class="warn" id="burstBtn">lancer la rafale</button>
+    </div>
+    <div class="stats">
+      <div class="stat"><div class="n" id="statTotal">0</div><div class="l">envoyees</div></div>
+      <div class="stat ok"><div class="n" id="statOk">0</div><div class="l">correctes</div></div>
+      <div class="stat bad"><div class="n" id="statBad">0</div><div class="l">incorrectes / echec</div></div>
+      <div class="stat"><div class="n" id="statAvg">–</div><div class="l">latence moy. ms</div></div>
+    </div>
+  </div>
+
+  <div class="panel" data-label="journal">
+    <div id="log"></div>
+  </div>
+
+  <footer>
+    Le fetch depuis cette page utilise l'en-tete <code>Access-Control-Allow-Origin: *</code><br>
+    deja renvoye par le serveur httpd. Ouvre cette page en local (file://) ou<br>
+    depuis un poste sur le meme reseau que l'ESP32.
+  </footer>
+
+</div>
+
+<script>
+const $ = id => document.getElementById(id);
+const logEl = $('log'), bulb = $('bulb'), ledLabel = $('ledLabel'), ledMeta = $('ledMeta');
+
+function base() {
+  let v = $('baseUrl').value.trim();
+  if (!v) return null;
+  if (!/^https?:\/\//i.test(v)) v = 'http://' + v;
+  return v.replace(/\/$/, '');
+}
+
+function log(msg, cls) {
+  const line = document.createElement('div');
+  line.className = 'entry';
+  const time = new Date().toLocaleTimeString('fr-FR', {hour12:false}) + '.' + String(new Date().getMilliseconds()).padStart(3,'0');
+  line.innerHTML = `<span class="t-time">[${time}]</span> <span class="${cls||''}">${msg}</span>`;
+  logEl.appendChild(line);
+  logEl.scrollTop = logEl.scrollHeight;
+}
+
+async function hit(path, {expect} = {}) {
+  const b = base();
+  if (!b) { log('renseigne d\'abord l\'adresse de l\'ESP32 ci-dessus.', 't-bad'); return null; }
+  const url = b + path + '?t=' + Date.now() + Math.random().toString(16).slice(2);
+  const started = performance.now();
+  try {
+    const res = await fetch(url, {cache:'no-store'});
+    const text = (await res.text()).trim();
+    const ms = Math.round(performance.now() - started);
+    const matched = expect ? text === expect : true;
+    return {ok: res.ok, text, ms, matched, status: res.status};
+  } catch (e) {
+    const ms = Math.round(performance.now() - started);
+    return {ok:false, error: e.message, ms, matched:false};
+  }
+}
+
+function setBulb(state) {
+  bulb.classList.remove('on','fail');
+  if (state === 'on') { bulb.classList.add('on'); ledLabel.textContent = 'LED allumee'; }
+  else if (state === 'off') { ledLabel.textContent = 'LED eteinte'; }
+  else { bulb.classList.add('fail'); ledLabel.textContent = 'Reponse inattendue'; }
+}
+
+async function manual(path, expect, label) {
+  log(`&rarr; GET ${path}`, 't-info');
+  const r = await hit(path, {expect});
+  if (!r) return;
+  if (r.error) {
+    log(`&larr; echec (${r.error}) apres ${r.ms} ms`, 't-bad');
+    setBulb('error'); ledMeta.textContent = 'requete en echec';
+    return;
+  }
+  const good = r.ok && r.matched;
+  log(`&larr; ${r.status} "${r.text}" en ${r.ms} ms ${good ? 'OK' : '&ne; attendu'}`, good ? 't-ok' : 't-bad');
+  ledMeta.textContent = `${r.ms} ms &middot; ${r.text}`;
+  setBulb(good ? label : 'error');
+}
+
+$('onBtn').onclick  = () => manual('/led/on',  'LED ON',  'on');
+$('offBtn').onclick = () => manual('/led/off', 'LED OFF', 'off');
+$('clearBtn').onclick = () => { logEl.innerHTML=''; };
+
+$('pingBtn').onclick = async () => {
+  log('ping...', 't-info');
+  const r = await hit('/led/off', {expect:'LED OFF'}); // requete inoffensive pour tester la connectivite
+  if (!r) return;
+  if (r.error) log(`pas de reponse (${r.error})`, 't-bad');
+  else log(`serveur joignable, ${r.ms} ms`, 't-ok');
+};
+
+$('burstBtn').onclick = async () => {
+  const total = Math.max(2, Math.min(200, parseInt($('burstCount').value) || 20));
+  const conc  = Math.max(1, Math.min(20, parseInt($('burstConcurrency').value) || 6));
+  if (!base()) { log('renseigne d\'abord l\'adresse de l\'ESP32 ci-dessus.', 't-bad'); return; }
+
+  $('burstBtn').disabled = true;
+  $('statTotal').textContent = 0;
+  $('statOk').textContent = 0;
+  $('statBad').textContent = 0;
+  $('statAvg').textContent = '–';
+
+  log(`--- rafale : ${total} requetes, ${conc} en parallele ---`, 't-info');
+
+  const tasks = [];
+  for (let i = 0; i < total; i++) {
+    const wantOn = i % 2 === 0;
+    tasks.push({path: wantOn ? '/led/on' : '/led/off', expect: wantOn ? 'LED ON' : 'LED OFF'});
+  }
+
+  let done = 0, ok = 0, bad = 0, latencies = [];
+  let cursor = 0;
+
+  async function worker() {
+    while (cursor < tasks.length) {
+      const idx = cursor++;
+      const {path, expect} = tasks[idx];
+      const r = await hit(path, {expect});
+      done++;
+      if (!r || r.error || !r.ok || !r.matched) {
+        bad++;
+        log(`#${idx} ${path} &rarr; ${r && r.error ? r.error : (r ? `"${r.text}" (attendu "${expect}")` : 'aucune reponse')}`, 't-bad');
+      } else {
+        ok++; latencies.push(r.ms);
+        log(`#${idx} ${path} &rarr; "${r.text}" en ${r.ms} ms`, 't-ok');
+      }
+      $('statTotal').textContent = done;
+      $('statOk').textContent = ok;
+      $('statBad').textContent = bad;
+      if (latencies.length) $('statAvg').textContent = Math.round(latencies.reduce((a,b)=>a+b,0)/latencies.length);
+      setBulb(bad === 0 ? (idx % 2 === 0 ? 'on' : 'off') : 'error');
+    }
+  }
+
+  const workers = Array.from({length: conc}, worker);
+  await Promise.all(workers);
+
+  log(`--- termine : ${ok}/${total} correctes, ${bad} en echec ---`, bad === 0 ? 't-ok' : 't-bad');
+  $('burstBtn').disabled = false;
+};
+</script>
+</body>
+</html>

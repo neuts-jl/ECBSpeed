@@ -1,0 +1,7 @@
+# Outils tiers volumineux
+utils/*.exe
+
+# Divers
+Thumbs.db
+*.log
+*.tmp

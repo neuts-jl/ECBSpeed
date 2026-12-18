@@ -1,0 +1,33 @@
+Compil de LUA
+
+supprimer one.c ou le renommer
+
+ajouter dans luaconf.h
+ ligne 143 
+#define LUA_32BITS 
+
+dans linit.C
+Mettre en commentaire
+//  {LUA_IOLIBNAME, luaopen_io},
+//  {LUA_OSLIBNAME, luaopen_os},
+
+rename de liolib.c en liolib.c-old
+rename de loslib.c en loslib.c-old
+rename de lua.c en lua.c-old
+
+
+
+arduino-cli core install esp32:esp32
+arduino-cli core update-index
+arduino-cli lib install "WebSockets"
+arduino-cli lib install "ESPWebDAV"
+arduino-cli lib install "Crypto"
+arduino-cli lib install "ArduinoJson"
+arduino-cli lib install "TinyGPSPlus"
+
+installer carte raspberry pico 2W
+arduino-cli config add board_manager.additional_urls https://github.com/earlephilhower/arduino-pico/releases/download/global/package_rp2040_index.json
+arduino-cli core update-index
+arduino-cli core install rp2040:rp2040
+
+Attention il faut supprimer ou deplacer le dossier C:\Users\Surfv\AppData\Local\Arduino15\packages\rp2040\hardware\rp2040\6.1.0\libraries\iLabs_Hearth

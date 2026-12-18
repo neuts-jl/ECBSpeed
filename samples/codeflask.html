@@ -1,0 +1,223 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Éditeur Multi-fichiers Light</title>
+    <style>
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+        body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; display: flex; height: 100vh; background: #1e1e1e; color: #d4d4d4; }
+        
+        /* VOLET DE GAUCHE : LISTE DES FICHIERS */
+        #sidebar { width: 220px; background: #252526; border-right: 1px solid #3c3c3c; display: flex; flex-direction: column; }
+        .sidebar-header { padding: 10px; font-size: 11px; text-transform: uppercase; letter-spacing: 1px; color: #858585; display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid #333; }
+        .btn-new { background: #0e639c; color: white; border: none; padding: 2px 8px; cursor: pointer; border-radius: 3px; font-size: 12px; }
+        .btn-new:hover { background: #1177bb; }
+        
+        #file-list { list-style: none; overflow-y: auto; flex: 1; }
+        .file-item { padding: 8px 12px; font-size: 13px; cursor: pointer; display: flex; justify-content: space-between; align-items: center; color: #cccccc; }
+        .file-item:hover { background: #2a2d2e; }
+        .file-item.active { background: #37373d; color: #ffffff; font-weight: bold; }
+        .btn-delete { display: none; color: #a0a0a0; font-size: 12px; cursor: pointer; padding: 0 4px; }
+        .file-item:hover .btn-delete { display: inline; }
+        .btn-delete:hover { color: #f48771; }
+
+        /* ESPACE ÉDITEUR A DROITE */
+        #main { flex: 1; display: flex; flex-direction: column; overflow: hidden; }
+        
+        /* BARRE D'ONGLETS */
+        #tabs { display: flex; background: #252526; border-bottom: 1px solid #3c3c3c; overflow-x: auto; }
+        .tab { padding: 8px 12px; font-size: 13px; background: #2d2d2d; color: #969696; border-right: 1px solid #252526; cursor: pointer; display: flex; align-items: center; gap: 8px; white-space: nowrap; }
+        .tab.active { background: #1e1e1e; color: #ffffff; border-top: 2px solid #0e639c; }
+        .tab-close { font-size: 12px; border-radius: 50%; padding: 0 4px; }
+        .tab-close:hover { background: #454545; color: #fff; }
+
+        /* ÉDITEUR TEXTAREA */
+        #editor { flex: 1; width: 100%; height: 100%; background: #1e1e1e; color: #d4d4d4; border: none; padding: 12px; font-family: "Fira Code", Consolas, "Courier New", monospace; font-size: 14px; line-height: 1.5; resize: none; outline: none; tab-size: 4; }
+        
+        /* PIED DE PAGE / BARRE D'ACTIONS */
+        #footer { background: #007acc; color: white; padding: 4px 10px; font-size: 12px; display: flex; justify-content: space-between; align-items: center; }
+        .btn-download { background: transparent; border: 1px solid white; color: white; padding: 2px 6px; font-size: 11px; cursor: pointer; border-radius: 2px; }
+        .btn-download:hover { background: rgba(255,255,255,0.2); }
+    </style>
+</head>
+<body>
+
+    <!-- VOLET GAUCHE : FICHIERS -->
+    <div id="sidebar">
+        <div class="sidebar-header">
+            <span>Fichiers</span>
+            <button class="btn-new" onclick="createNewFile()">+ Nouveau</button>
+        </div>
+        <ul id="file-list"></ul>
+    </div>
+
+    <!-- ZONE PRINCIPALE : ONGLETS ET ÉDITEUR -->
+    <div id="main">
+        <div id="tabs"></div>
+        <textarea id="editor" spellcheck="false" placeholder="Sélectionnez ou créez un fichier pour commencer..."></textarea>
+        <div id="footer">
+            <span id="status">Aucun fichier ouvert</span>
+            <button class="btn-download" onclick="downloadCurrentFile()">Télécharger 💾</button>
+        </div>
+    </div>
+
+    <script>
+        // STRUCTURE DE DONNÉES EN MÉMOIRE
+        let files = JSON.parse(localStorage.getItem('editor_files')) || {
+            'index.html': '<h1>Bonjour le monde</h1>',
+            'style.css': 'body {\n  background: #1e1e1e;\n}',
+            'script.js': 'console.log("ESP Speed Editor");'
+        };
+        let openTabs = ['index.html'];
+        let activeFile = 'index.html';
+
+        const fileListEl = document.getElementById('file-list');
+        const tabsEl = document.getElementById('tabs');
+        const editorEl = document.getElementById('editor');
+        const statusEl = document.getElementById('status');
+
+        // INITIALISATION
+        function init() {
+            renderFileList();
+            renderTabs();
+            loadActiveFile();
+            saveToLocalStorage();
+        }
+
+        // RENDU DE LA LISTE DES FICHIERS (GAUCHE)
+        function renderFileList() {
+            fileListEl.innerHTML = '';
+            Object.keys(files).forEach(fileName => {
+                const li = document.createElement('li');
+                li.className = `file-item ${fileName === activeFile ? 'active' : ''}`;
+                li.innerHTML = `
+                    <span onclick="openFile('${fileName}')">${fileName}</span>
+                    <span class="btn-delete" onclick="deleteFile(event, '${fileName}')">✕</span>
+                `;
+                fileListEl.appendChild(li);
+            });
+        }
+
+        // RENDU DES ONGLETS (HAUT)
+        function renderTabs() {
+            tabsEl.innerHTML = '';
+            openTabs.forEach(fileName => {
+                const div = document.createElement('div');
+                div.className = `tab ${fileName === activeFile ? 'active' : ''}`;
+                div.innerHTML = `
+                    <span onclick="setActiveTab('${fileName}')">${fileName}</span>
+                    <span class="tab-close" onclick="closeTab(event, '${fileName}')">×</span>
+                `;
+                tabsEl.appendChild(div);
+            });
+        }
+
+        // CHARGEMENT DE LEFICHIER DANS L'ÉDITEUR
+        function loadActiveFile() {
+            if (activeFile && files[activeFile] !== undefined) {
+                editorEl.value = files[activeFile];
+                editorEl.disabled = false;
+                statusEl.textContent = `Fichier actif: ${activeFile}`;
+            } else {
+                editorEl.value = '';
+                editorEl.disabled = true;
+                statusEl.textContent = 'Aucun fichier ouvert';
+            }
+        }
+
+        // CHANGER L'ONGLET / FICHIER ACTIF
+        function setActiveTab(fileName) {
+            activeFile = fileName;
+            renderFileList();
+            renderTabs();
+            loadActiveFile();
+        }
+
+        // OUVRIR UN FICHIER DEPUIS LA SIDEBAR
+        function openFile(fileName) {
+            if (!openTabs.includes(fileName)) {
+                openTabs.push(fileName);
+            }
+            setActiveTab(fileName);
+        }
+
+        // FERMER UN ONGLET
+        function closeTab(e, fileName) {
+            e.stopPropagation();
+            openTabs = openTabs.filter(f => f !== fileName);
+            if (activeFile === fileName) {
+                activeFile = openTabs.length > 0 ? openTabs[openTabs.length - 1] : null;
+            }
+            renderTabs();
+            renderFileList();
+            loadActiveFile();
+        }
+
+        // CRÉER UN NOUVEAU FICHIER
+        function createNewFile() {
+            const name = prompt('Nom du fichier (ex: config.txt) :');
+            if (!name) return;
+            if (files[name] !== undefined) {
+                alert('Un fichier porte déjà ce nom !');
+                return;
+            }
+            files[name] = '';
+            openFile(name);
+            saveToLocalStorage();
+        }
+
+        // SUPPRIMER UN FICHIER
+        function deleteFile(e, fileName) {
+            e.stopPropagation();
+            if (confirm(`Voulez-vous vraiment supprimer "${fileName}" ?`)) {
+                delete files[fileName];
+                closeTab(e, fileName);
+                saveToLocalStorage();
+            }
+        }
+
+        // GESTION DU TAPE DE CODE & SAUVEGARDE EN TEMPS RÉEL
+        editorEl.addEventListener('input', () => {
+            if (activeFile) {
+                files[activeFile] = editorEl.value;
+                saveToLocalStorage();
+            }
+        });
+
+        // GESTION DE LA TOUCHE TABULATION DANS L'ÉDITEUR
+        editorEl.addEventListener('keydown', function(e) {
+            if (e.key === 'Tab') {
+                e.preventDefault();
+                const start = this.selectionStart;
+                const end = this.selectionEnd;
+                this.value = this.value.substring(0, start) + '  ' + this.value.substring(end);
+                this.selectionStart = this.selectionEnd = start + 2;
+                if (activeFile) {
+                    files[activeFile] = this.value;
+                    saveToLocalStorage();
+                }
+            }
+        });
+
+        // TÉLÉCHARGER LE FICHIER COURANT
+        function downloadCurrentFile() {
+            if (!activeFile) return;
+            const blob = new Blob([files[activeFile]], { type: 'text/plain' });
+            const a = document.createElement('a');
+            a.href = URL.createObjectURL(blob);
+            a.download = activeFile;
+            a.click();
+            URL.revokeObjectURL(a.href);
+        }
+
+        // SAUVEGARDE EN LOCALSTORAGE
+        function saveToLocalStorage() {
+            localStorage.setItem('editor_files', JSON.stringify(files));
+        }
+
+        // Démarrage de l'application
+        init();
+    </script>
+</body>
+</html>

@@ -1,0 +1,10 @@
+carte sd avec esp wroom
+G5  jaune  CS
+G18 vert   SCK
+G23 bleu   MOST
+G19 Violet MISO
+5V  gris   VCC
+GND blanc  GND
+
+fs.mount("sd","/sd",5)
+

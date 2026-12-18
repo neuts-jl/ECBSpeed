@@ -1,0 +1,894 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ECBSpeed Documentation</title>
+<!-- Load Markdown Parser (Marked.js) -->
+<script src="marked.min.js"></script>
+<script src="files.js"></script>
+<style>
+  :root{
+    --bg:#0f1418;
+    --panel:#141b21;
+    --panel-border:#232e36;
+    --text:#dbe4ea;
+    --muted:#7c8b97;
+    --accent:#d99a5b;
+    --accent-dim:#8a6a45;
+    --code-bg:#0a0f13;
+    --code-text:#8fe3bd;
+    --link:#e8b785;
+    --table-line:#26333c;
+    --scrollbar:#2a363f;
+    --shadow: 0 8px 24px rgba(0,0,0,.35);
+    --active-bg:#1c2831;
+    --hover-bg:#1b242c;
+  }
+
+  html[data-theme="light"]{
+    --bg:#f4f5f7;
+    --panel:#ffffff;
+    --panel-border:#e3e6ea;
+    --text:#232a30;
+    --muted:#68727c;
+    --accent:#c1712c;
+    --accent-dim:#e3b688;
+    --code-bg:#f1f2f4;
+    --code-text:#0d7a53;
+    --link:#a85b17;
+    --table-line:#e2e6ea;
+    --scrollbar:#d3d8dd;
+    --shadow: 0 8px 24px rgba(30,40,50,.08);
+    --active-bg:#fbeee0;
+    --hover-bg:#f2f3f5;
+  }
+
+  *{box-sizing:border-box;}
+
+  html,body{
+    margin:0;
+    padding:0;
+    height:100%;
+    background:var(--bg);
+    color:var(--text);
+    font-family:"Inter",-apple-system,BlinkMacSystemFont,"Segoe UI",Helvetica,Arial,sans-serif;
+    transition:background-color .2s ease, color .2s ease;
+  }
+
+  body{
+    display:flex;
+    height:100vh;
+    overflow:hidden;
+  }
+
+  /* --- Sidebar --- */
+  #sidebar{
+    width:280px;
+    min-width:220px;
+    max-width:340px;
+    background:var(--panel);
+    border-right:1px solid var(--panel-border);
+    display:flex;
+    flex-direction:column;
+    overflow:hidden;
+  }
+
+  #sidebar-header{
+    position:sticky;
+    top:0;
+    z-index:5;
+    flex:0 0 auto;
+    padding:22px 20px 16px 20px;
+    background:var(--panel);
+    border-bottom:1px solid var(--panel-border);
+    box-shadow:var(--shadow);
+  }
+
+  #sidebar-header .header-top{
+    display:flex;
+    align-items:flex-start;
+    justify-content:space-between;
+    gap:12px;
+  }
+
+  #sidebar-header .mark{
+    font-family:"SFMono-Regular",Consolas,"Liberation Mono",Menlo,monospace;
+    font-size:11px;
+    letter-spacing:.1em;
+    color:var(--accent);
+    font-weight:600;
+  }
+
+  #sidebar-header h1{
+    margin:6px 0 0 0;
+    font-size:18px;
+    font-weight:700;
+    letter-spacing:-.01em;
+    color:var(--text);
+  }
+
+  #sidebar-header p{
+    margin:6px 0 0 0;
+    font-size:12.5px;
+    color:var(--muted);
+    line-height:1.5;
+  }
+
+  .header-controls{
+    display:flex;
+    align-items:center;
+    gap:10px;
+    flex:0 0 auto;
+  }
+
+  /* --- Mobile menu (hamburger) toggle --- */
+  .menu-toggle{
+    display:none;
+    flex-direction:column;
+    justify-content:center;
+    align-items:center;
+    gap:4px;
+    width:32px;
+    height:32px;
+    padding:0;
+    border-radius:8px;
+    border:1px solid var(--panel-border);
+    background:var(--code-bg);
+    cursor:pointer;
+  }
+
+  .menu-toggle .bar{
+    display:block;
+    width:16px;
+    height:2px;
+    border-radius:2px;
+    background:var(--text);
+    transition:transform .2s ease, opacity .2s ease;
+  }
+
+  .menu-toggle[aria-expanded="true"] .bar:nth-child(1){ transform:translateY(6px) rotate(45deg); }
+  .menu-toggle[aria-expanded="true"] .bar:nth-child(2){ opacity:0; }
+  .menu-toggle[aria-expanded="true"] .bar:nth-child(3){ transform:translateY(-6px) rotate(-45deg); }
+
+  /* --- Theme toggle switch --- */
+  .theme-toggle{
+    position:relative;
+    display:inline-flex;
+    align-items:center;
+    flex:0 0 auto;
+  }
+
+  .theme-toggle input{
+    position:absolute;
+    opacity:0;
+    width:0;
+    height:0;
+  }
+
+  .theme-toggle label{
+    position:relative;
+    display:inline-flex;
+    align-items:center;
+    justify-content:space-between;
+    width:46px;
+    height:24px;
+    padding:0 5px;
+    border-radius:999px;
+    background:var(--code-bg);
+    border:1px solid var(--panel-border);
+    cursor:pointer;
+    font-size:11px;
+    line-height:1;
+    user-select:none;
+    transition:background-color .2s ease;
+  }
+
+  .theme-toggle label .icon{
+    z-index:1;
+    opacity:.55;
+    transition:opacity .2s ease;
+  }
+
+  .theme-toggle label::before{
+    content:"";
+    position:absolute;
+    top:2px;
+    left:2px;
+    width:18px;
+    height:18px;
+    border-radius:50%;
+    background:var(--accent);
+    box-shadow:0 1px 3px rgba(0,0,0,.35);
+    transition:transform .2s ease;
+  }
+
+  .theme-toggle input:checked + label::before{
+    transform:translateX(22px);
+  }
+
+  html[data-theme="dark"] .theme-toggle label .icon-moon{ opacity:1; }
+  html[data-theme="light"] .theme-toggle label .icon-sun{ opacity:1; }
+
+  #file-list{
+    list-style:none;
+    margin:0;
+    padding:14px 12px 20px 12px;
+    flex:1;
+    overflow-y:auto;
+  }
+
+  /* --- Sidebar search --- */
+  #sidebar-search{
+    flex:0 0 auto;
+    padding:12px 16px 4px 16px;
+    background:var(--panel);
+  }
+
+  #sidebar-search .search-box{
+    position:relative;
+    display:flex;
+    align-items:center;
+  }
+
+  #sidebar-search .search-icon{
+    position:absolute;
+    left:11px;
+    width:14px;
+    height:14px;
+    color:var(--muted);
+    pointer-events:none;
+  }
+
+  #sidebar-search input{
+    width:100%;
+    padding:8px 30px 8px 32px;
+    border-radius:8px;
+    border:1px solid var(--panel-border);
+    background:var(--code-bg);
+    color:var(--text);
+    font-size:13px;
+    font-family:inherit;
+    outline:none;
+    transition:border-color .15s ease;
+  }
+
+  #sidebar-search input::placeholder{
+    color:var(--muted);
+  }
+
+  #sidebar-search input:focus{
+    border-color:var(--accent);
+  }
+
+  #sidebar-search .search-clear{
+    position:absolute;
+    right:6px;
+    width:20px;
+    height:20px;
+    border:none;
+    border-radius:6px;
+    background:none;
+    color:var(--muted);
+    cursor:pointer;
+    display:none;
+    align-items:center;
+    justify-content:center;
+    font-size:14px;
+    line-height:1;
+  }
+
+  #sidebar-search .search-clear:hover{
+    background:var(--hover-bg);
+    color:var(--text);
+  }
+
+  #sidebar-search.has-value .search-clear{
+    display:flex;
+  }
+
+  #file-list .no-results{
+    display:none;
+    padding:14px 12px;
+    color:var(--muted);
+    font-size:12.5px;
+    text-align:center;
+  }
+
+  #file-list.no-match .no-results{
+    display:block;
+  }
+
+  #file-list li{
+    position:relative;
+    margin:3px 0;
+  }
+
+  #file-list button{
+    width:100%;
+    text-align:left;
+    background:none;
+    border:none;
+    border-radius:9px;
+    color:var(--text);
+    padding:10px 12px 10px 14px;
+    cursor:pointer;
+    font-size:13px;
+    display:flex;
+    align-items:flex-start;
+    gap:10px;
+    border-left:3px solid transparent;
+    transition:background-color .15s ease, border-color .15s ease, transform .1s ease;
+  }
+
+  #file-list button .dot{
+    color:var(--accent-dim);
+    font-size:10px;
+    line-height:1.5;
+  }
+
+  #file-list button:hover{
+    background:var(--hover-bg);
+    transform:translateX(1px);
+  }
+
+  #file-list button.active{
+    background:var(--active-bg);
+    border-left-color:var(--accent);
+    color:var(--text);
+  }
+
+  #file-list button.active .dot{
+    color:var(--accent);
+  }
+
+  #file-list .file-title{
+    font-weight:600;
+    color:var(--text);
+    line-height:1.3;
+  }
+
+  #file-list .file-desc{
+    display:block;
+    font-size:11.5px;
+    color:var(--muted);
+    margin-top:2px;
+  }
+
+  /* --- Content --- */
+  #content-wrap{
+    flex:1;
+    overflow-y:auto;
+    background:var(--bg);
+  }
+
+  #content{
+    max-width:760px;
+    margin:0 auto;
+    padding:48px 56px 100px 56px;
+    line-height:1.7;
+    font-size:15.5px;
+    animation:fade-in .25s ease;
+  }
+
+  @keyframes fade-in{
+    from{opacity:0; transform:translateY(4px);}
+    to{opacity:1; transform:translateY(0);}
+  }
+
+  #content h1{
+    font-size:28px;
+    font-weight:700;
+    letter-spacing:-.01em;
+    margin:0 0 6px 0;
+    padding-bottom:16px;
+    border-bottom:1px solid var(--panel-border);
+    color:var(--text);
+  }
+
+  #content h2{
+    font-size:19px;
+    font-weight:600;
+    color:var(--accent);
+    margin:38px 0 14px 0;
+  }
+
+  #content h3{
+    font-size:16px;
+    font-weight:600;
+    color:var(--text);
+    margin:28px 0 10px 0;
+  }
+
+  #content p{
+    color:var(--text);
+    margin:12px 0;
+  }
+
+  #content ul, #content ol{
+    color:var(--text);
+    padding-left:22px;
+    margin:12px 0;
+  }
+
+  #content li{
+    margin:5px 0;
+  }
+
+  #content a{
+    color:var(--link);
+    text-decoration:none;
+    border-bottom:1px solid var(--accent-dim);
+  }
+
+  #content a:hover{
+    border-bottom-color:var(--accent);
+  }
+
+  #content code{
+    font-family:"SFMono-Regular",Consolas,"Liberation Mono",Menlo,monospace;
+    background:var(--code-bg);
+    color:var(--code-text);
+    padding:2px 6px;
+    border-radius:4px;
+    font-size:13px;
+  }
+
+  #content pre{
+    background:var(--code-bg);
+    border:1px solid var(--panel-border);
+    border-left:3px solid var(--accent-dim);
+    border-radius:8px;
+    padding:16px 18px;
+    overflow-x:auto;
+    margin:16px 0;
+    box-shadow:var(--shadow);
+  }
+
+  #content pre code{
+    background:none;
+    padding:0;
+    color:var(--code-text);
+    font-size:13px;
+    line-height:1.6;
+  }
+
+  #content hr{
+    border:none;
+    border-top:1px solid var(--panel-border);
+    margin:32px 0;
+  }
+
+  #content table{
+    border-collapse:collapse;
+    width:100%;
+    margin:16px 0;
+    font-size:14px;
+    border-radius:8px;
+    overflow:hidden;
+  }
+
+  #content th, #content td{
+    border:1px solid var(--table-line);
+    padding:8px 12px;
+    text-align:left;
+  }
+
+  #content th{
+    background:var(--code-bg);
+    color:var(--accent);
+    font-weight:600;
+  }
+
+  #content blockquote{
+    margin:16px 0;
+    padding:4px 16px;
+    border-left:3px solid var(--accent-dim);
+    color:var(--muted);
+  }
+
+  #content strong{
+    color:var(--text);
+  }
+
+  /* scrollbars */
+  #file-list::-webkit-scrollbar, #content-wrap::-webkit-scrollbar{
+    width:9px;
+  }
+  #file-list::-webkit-scrollbar-thumb, #content-wrap::-webkit-scrollbar-thumb{
+    background:var(--scrollbar);
+    border-radius:5px;
+  }
+  #file-list::-webkit-scrollbar-track, #content-wrap::-webkit-scrollbar-track{
+    background:transparent;
+  }
+
+  @media (max-width:720px){
+    html,body{height:auto;}
+    body{flex-direction:column;min-height:100vh;overflow:visible;}
+
+    #sidebar{
+      width:100%;
+      max-width:none;
+      min-width:0;
+      border-right:none;
+      border-bottom:1px solid var(--panel-border);
+      overflow:visible;
+    }
+
+    #sidebar-header{
+      position:fixed;
+      top:0;
+      left:0;
+      right:0;
+      z-index:21;
+      padding:16px 16px 14px 16px;
+    }
+
+    /* La recherche reste elle aussi visible en permanence, juste sous le
+       header : positionnee en fixed, collee au bas du header (dont la
+       hauteur reelle est mesuree en JS et exposee via --mobile-header-h). */
+    #sidebar-search{
+      position:fixed;
+      top:var(--mobile-header-h, 64px);
+      left:0;
+      right:0;
+      z-index:20;
+      padding:10px 16px 8px 16px;
+      background:var(--panel);
+      border-bottom:1px solid var(--panel-border);
+    }
+
+    /* header + recherche sont en fixed (donc hors du flux) : on compense
+       avec un padding-top sur #sidebar egal a leur hauteur combinee,
+       mesuree en JS (voir syncMobileHeaderHeight), pour que la liste de
+       fichiers ne se retrouve pas cachee dessous. Valeur de repli si le JS
+       n'a pas encore tourne (ex. tout premier paint). */
+    #sidebar{
+      padding-top:var(--mobile-fixed-h, 116px);
+    }
+
+    #sidebar-header h1{ font-size:16px; }
+    #sidebar-header p{ display:none; }
+
+    .menu-toggle{ display:flex; }
+
+    /* Liste de fichiers repliable : fermée par défaut sur mobile */
+    #file-list{
+      max-height:0;
+      overflow:hidden;
+      padding:0 10px;
+      transition:max-height .25s ease, padding .2s ease;
+    }
+
+    #file-list.open{
+      max-height:60vh;
+      overflow-y:auto;
+      padding:10px 10px 16px 10px;
+    }
+
+    /* Cibles tactiles plus confortables */
+    #file-list button{
+      padding:13px 12px 13px 14px;
+    }
+
+    .theme-toggle label{
+      width:44px;
+      height:26px;
+    }
+
+    #content-wrap{
+      overflow-y:visible;
+      -webkit-overflow-scrolling:touch;
+    }
+
+    #content{ padding:28px 18px 72px 18px; }
+    #content h1{ font-size:23px; }
+  }
+
+  @media (max-width:420px){
+    #content{ padding:22px 14px 64px 14px; }
+    #sidebar-header{ padding:14px 14px 12px 14px; }
+  }
+</style>
+</head>
+<body>
+
+  <!-- Sidebar -->
+  <div id="sidebar">
+    <div id="sidebar-header">
+      <div class="header-top">
+        <div>
+          <div class="mark">ECBSPEED / MODULES</div>
+          <h1>Documentation</h1>
+        </div>
+        <div class="header-controls">
+          <div class="theme-toggle">
+            <input type="checkbox" id="theme-switch">
+            <label for="theme-switch" title="Toggle light / dark theme">
+              <span class="icon icon-sun">&#9728;</span>
+              <span class="icon icon-moon">&#9789;</span>
+            </label>
+          </div>
+          <button id="menu-toggle" class="menu-toggle" aria-expanded="false" aria-controls="file-list">
+            <span class="bar"></span><span class="bar"></span><span class="bar"></span>
+          </button>
+        </div>
+      </div>
+      <p>Select a document from the list below.</p>
+    </div>
+    <div id="sidebar-search">
+      <div class="search-box">
+        <svg class="search-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <circle cx="11" cy="11" r="7"></circle>
+          <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+        </svg>
+        <input type="text" id="file-search" placeholder="Rechercher un document..." autocomplete="off" aria-label="Rechercher un document">
+        <button type="button" class="search-clear" id="search-clear" title="Effacer" aria-label="Effacer la recherche">&times;</button>
+      </div>
+    </div>
+    <ul id="file-list">
+      <li class="no-results">Aucun document ne correspond à votre recherche.</li>
+    </ul>
+  </div>
+
+  <!-- Content display area -->
+  <div id="content-wrap">
+    <main id="content">
+      <p><em>Select a document from the left menu.</em></p>
+    </main>
+  </div>
+
+  <script>
+    // ------------------------------------------------------------------
+    // Liste des documents Markdown.
+    // Un site statique ne peut pas lister un dossier comme le faisait
+    // glob() en PHP : ajoutez ici les noms de vos fichiers .md.
+    // Si la liste est vide, on tente de lire l'index de dossier du serveur
+    // (fonctionne si l'autoindex est activé, ex. Apache / nginx autoindex).
+    // ------------------------------------------------------------------
+    //const MD_FILES = [
+    //    'esp32.md',
+    //    'max7219.md',
+    //];
+
+    let fileButtons = [];
+    const contentDiv = document.getElementById('content');
+    const contentWrap = document.getElementById('content-wrap');
+    const themeSwitch = document.getElementById('theme-switch');
+    const rootEl = document.documentElement;
+    const fileList = document.getElementById('file-list');
+    const menuToggle = document.getElementById('menu-toggle');
+    const mobileQuery = window.matchMedia('(max-width: 720px)');
+    const searchInput = document.getElementById('file-search');
+    const searchWrap = document.getElementById('sidebar-search');
+    const searchClear = document.getElementById('search-clear');
+
+    // --- Sidebar search / filter ---
+    function normalize(str) {
+        return (str || '')
+            .toLowerCase()
+            .normalize('NFD')
+            .replace(/[\u0300-\u036f]/g, ''); // ignore les accents
+    }
+
+    // Index du contenu de chaque fichier .md (recherche plein texte)
+    const fileContentIndex = new Map(); // filename -> contenu normalisé
+
+    function filterFileList() {
+        const query = normalize(searchInput.value.trim());
+        searchWrap.classList.toggle('has-value', query.length > 0);
+
+        let anyVisible = false;
+        fileButtons.forEach(btn => {
+            const li = btn.closest('li');
+            const file = btn.getAttribute('data-file');
+            const title = normalize(btn.querySelector('.file-title')?.textContent);
+            const desc = normalize(btn.querySelector('.file-desc')?.textContent);
+            const fileName = normalize(file);
+            const content = fileContentIndex.get(file) || '';
+
+            const matches = query === ''
+                || title.includes(query)
+                || desc.includes(query)
+                || fileName.includes(query)
+                || content.includes(query);
+
+            li.style.display = matches ? '' : 'none';
+            if (matches) anyVisible = true;
+        });
+
+        fileList.classList.toggle('no-match', !anyVisible);
+
+        // Sur mobile, ouvrir la liste dès qu'on tape pour voir les résultats
+        if (mobileQuery.matches && query.length > 0) {
+            setMenuOpen(true);
+        }
+    }
+
+    searchInput.addEventListener('input', filterFileList);
+
+    searchClear.addEventListener('click', () => {
+        searchInput.value = '';
+        filterFileList();
+        searchInput.focus();
+    });
+
+    searchInput.addEventListener('keydown', (e) => {
+        if (e.key === 'Escape') {
+            searchInput.value = '';
+            filterFileList();
+        }
+    });
+
+    // --- Hauteur du header + recherche fixed (mobile) ---
+    // #sidebar-header et #sidebar-search sont en position:fixed sur mobile
+    // (voir CSS), donc sortis du flux : #sidebar-search a besoin de la
+    // hauteur du header (pour se positionner juste en dessous), et #sidebar
+    // a besoin de la hauteur combinee des deux (pour que la liste de
+    // fichiers ne passe pas dessous). Mesure au chargement et au resize
+    // (rotation d'ecran, zoom navigateur, etc.).
+    const sidebarHeaderEl = document.getElementById('sidebar-header');
+    function syncMobileHeaderHeight() {
+        if (mobileQuery.matches) {
+            const headerH = sidebarHeaderEl.offsetHeight;
+            const searchH = searchWrap.offsetHeight;
+            document.documentElement.style.setProperty('--mobile-header-h', headerH + 'px');
+            document.documentElement.style.setProperty('--mobile-fixed-h', (headerH + searchH) + 'px');
+        } else {
+            document.documentElement.style.removeProperty('--mobile-header-h');
+            document.documentElement.style.removeProperty('--mobile-fixed-h');
+        }
+    }
+    window.addEventListener('resize', syncMobileHeaderHeight);
+    if (mobileQuery.addEventListener) {
+        mobileQuery.addEventListener('change', syncMobileHeaderHeight);
+    }
+    syncMobileHeaderHeight();
+
+    // --- Mobile collapsible file list ---
+    function setMenuOpen(open) {
+        fileList.classList.toggle('open', open);
+        menuToggle.setAttribute('aria-expanded', open ? 'true' : 'false');
+    }
+
+    menuToggle.addEventListener('click', () => {
+        setMenuOpen(!fileList.classList.contains('open'));
+    });
+
+    // --- Theme handling (persisted in localStorage) ---
+    function applyTheme(theme) {
+        rootEl.setAttribute('data-theme', theme);
+        themeSwitch.checked = (theme === 'light');
+    }
+
+    const savedTheme = localStorage.getItem('ecbspeed-doc-theme');
+    const prefersLight = window.matchMedia && window.matchMedia('(prefers-color-scheme: light)').matches;
+    applyTheme(savedTheme || (prefersLight ? 'light' : 'dark'));
+
+    themeSwitch.addEventListener('change', () => {
+        const theme = themeSwitch.checked ? 'light' : 'dark';
+        applyTheme(theme);
+        localStorage.setItem('ecbspeed-doc-theme', theme);
+    });
+
+    // Load and render Markdown file via fetch
+    async function loadMarkdown(filename) {
+        contentDiv.innerHTML = '<p><em>Loading file...</em></p>';
+
+        try {
+            const response = await fetch(filename);
+            if (!response.ok) {
+                throw new Error(`HTTP error: ${response.status}`);
+            }
+            const mdContent = await response.text();
+
+            // HTML rendering via Marked.js
+            contentDiv.innerHTML = marked.parse(mdContent);
+            contentWrap.scrollTop = 0;
+        } catch (error) {
+            contentDiv.innerHTML = `<p style="color: #e57373;"><strong>Error:</strong> Failed to load <code>${filename}</code> (${error.message}).</p>`;
+        }
+    }
+
+    // --- Construction de la liste (équivalent du glob() PHP) ---
+    function fileToTitle(filename) {
+        let title = filename.replace(/\.md$/i, '');
+        title = title.replace(/[_-]/g, ' ');
+        title = title.replace(/^[0-9]/, '');   // préfixe de tri "1_file.md"
+        return title.trim();
+    }
+
+    function textToDesc(text) {
+        for (const raw of text.split(/\r?\n/)) {
+            const line = raw.trim();
+            if (line !== '') {
+                let desc = line.replace(/^#+\s*/, '');
+                const m = desc.match(/^[^—\-]+[—\-]\s*(.+)$/u);
+                if (m) desc = m[1].trim();
+                return desc;
+            }
+        }
+        return '';
+    }
+
+    async function discoverFiles() {
+        if (MD_FILES.length > 0) return MD_FILES.slice();
+        try {
+            const res = await fetch('./');
+            if (!res.ok) throw new Error('HTTP ' + res.status);
+            const html = await res.text();
+            const doc = new DOMParser().parseFromString(html, 'text/html');
+            const found = new Set();
+            doc.querySelectorAll('a[href]').forEach(a => {
+                const href = decodeURIComponent(a.getAttribute('href').split(/[?#]/)[0]);
+                if (/\.md$/i.test(href) && !href.includes('/')) found.add(href);
+            });
+            return Array.from(found);
+        } catch (err) {
+            console.warn('Auto-discovery failed:', err);
+            return [];
+        }
+    }
+
+    function makeItem(filename) {
+        const li = document.createElement('li');
+        const btn = document.createElement('button');
+        btn.setAttribute('data-file', filename);
+        btn.innerHTML = '<span class="dot">&#9679;</span><div>' +
+            '<span class="file-title"></span><span class="file-desc"></span></div>';
+        btn.querySelector('.file-title').textContent = fileToTitle(filename);
+        btn.querySelector('.file-desc').textContent = 'Markdown document';
+        li.appendChild(btn);
+        return li;
+    }
+
+    async function init() {
+        const files = (await discoverFiles())
+            .sort((a, b) => a.localeCompare(b, undefined, { numeric: true, sensitivity: 'base' }));
+
+        const noResults = fileList.querySelector('.no-results');
+
+        if (files.length === 0) {
+            const li = document.createElement('li');
+            li.innerHTML = '<button disabled><span class="dot">&#9679;</span><div><span class="file-title">No .md files found</span></div></button>';
+            fileList.insertBefore(li, noResults);
+            return;
+        }
+
+        files.forEach(f => fileList.insertBefore(makeItem(f), noResults));
+        fileButtons = Array.from(fileList.querySelectorAll('button[data-file]'));
+
+        fileButtons.forEach(btn => {
+            btn.addEventListener('click', () => {
+                fileButtons.forEach(b => b.classList.remove('active'));
+                btn.classList.add('active');
+                loadMarkdown(btn.getAttribute('data-file'));
+                if (mobileQuery.matches) setMenuOpen(false);
+            });
+        });
+
+        // Affiche le premier document tout de suite
+        fileButtons[0].click();
+
+        // Descriptions + index de recherche, chargés en arrière-plan
+        await Promise.allSettled(fileButtons.map(async (btn) => {
+            const file = btn.getAttribute('data-file');
+            try {
+                const response = await fetch(file);
+                if (!response.ok) throw new Error('HTTP ' + response.status);
+                const text = await response.text();
+                fileContentIndex.set(file, normalize(text));
+                const desc = textToDesc(text);
+                if (desc) btn.querySelector('.file-desc').textContent = desc;
+            } catch (err) {
+                console.warn('Failed to load', file, err);
+            }
+        }));
+        filterFileList();
+    }
+
+    init();
+  </script>
+</body>
+</html>

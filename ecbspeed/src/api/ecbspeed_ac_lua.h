@@ -1,0 +1,6 @@
+#ifndef ECBSPEED_AUTOCONNECT_LUA_H
+#define ECBSPEED_AUTOCONNECT_LUA_H
+
+extern const char AUTOCONNECT_LUA[];
+
+#endif 
