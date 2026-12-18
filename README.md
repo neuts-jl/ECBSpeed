@@ -1,6 +1,7 @@
+**Documentation en ligne : https://neuts-jl.github.io/ECBSpeed/**
+
 # ECBSpeed — Lua Firmware for Microcontrollers
 
-**Documentation en ligne : https://neuts-jl.github.io/ECBSpeed/**
 # Overview
 
 **ECBSpeed** is a Lua scripting environment that runs directly on the microcontroller. Instead of writing C/C++, flashing, and rebooting for every change, you write Lua scripts that call built-in modules for GPIO, displays, sensors, networking, and storage — and iterate live through the on-device IDE.
@@ -10,7 +11,6 @@ It targets a growing family of boards, and the same Lua script can often run unm
 <p align="center">
   <img src="docs/ECBSpeedIDE.png" alt="[ECBSpeed IDE" width="300" />
 </p>
-
 
 ## Why "ECBSpeed"?
 
