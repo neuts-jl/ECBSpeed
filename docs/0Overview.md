@@ -1,4 +1,4 @@
-**Documentation en ligne : https://neuts-jl.github.io/ECBSpeed/**
+**Online documentation: https://neuts-jl.github.io/ECBSpeed/**
 
 # ECBSpeed — Lua Firmware for Microcontrollers
 
