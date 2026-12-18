@@ -5,3 +5,6 @@ utils/*.exe
 Thumbs.db
 *.log
 *.tmp
+
+# Fichiers personnels
+myfiles/
